@@ -54,7 +54,11 @@ export default function Home({ configured, missing }) {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const loadingOlderRef = useRef(false);
   const [selectedId, setSelectedId] = useState(null);
-  const [detail, setDetail] = useState({ messages: null, loading: false, error: null });
+  const [detail, setDetail] = useState({
+    messages: null,
+    loading: false,
+    error: null,
+  });
   const [pinned, setPinned] = useState([]);
   const [muted, setMuted] = useState([]);
   const [readState, setReadState] = useState(emptyReadState);
@@ -111,7 +115,7 @@ export default function Home({ configured, missing }) {
       const prefs = loadPrefs();
       window.localStorage.setItem(
         PREFS_KEY,
-        JSON.stringify({ ...prefs, theme, pinned, muted })
+        JSON.stringify({ ...prefs, theme, pinned, muted }),
       );
     } catch {
       // Storage unavailable — prefs simply won't persist.
@@ -125,7 +129,9 @@ export default function Home({ configured, missing }) {
     if (!accountEmail || readStateLoadedFor.current === accountEmail) return;
     readStateLoadedFor.current = accountEmail;
     try {
-      const stored = window.localStorage.getItem(READ_KEY_PREFIX + accountEmail);
+      const stored = window.localStorage.getItem(
+        READ_KEY_PREFIX + accountEmail,
+      );
       setReadState(sanitiseReadState(stored ? JSON.parse(stored) : null));
     } catch {
       setReadState(emptyReadState());
@@ -137,7 +143,7 @@ export default function Home({ configured, missing }) {
     try {
       window.localStorage.setItem(
         READ_KEY_PREFIX + accountEmail,
-        JSON.stringify(readState)
+        JSON.stringify(readState),
       );
     } catch {
       // Storage unavailable/full — read state simply won't persist.
@@ -149,7 +155,7 @@ export default function Home({ configured, missing }) {
     window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(
       () => setToast(null),
-      action ? 8000 : 3600
+      action ? 8000 : 3600,
     );
   }, []);
 
@@ -163,13 +169,16 @@ export default function Home({ configured, missing }) {
         body: JSON.stringify({ ids }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || "Could not load this chat.");
+      if (!response.ok)
+        throw new Error(data.message || "Could not load this chat.");
       // Ignore stale responses if the user switched chats meanwhile.
       if (selectedIdRef.current !== chat.id) return;
       detailIdsRef.current = data.messages.map((m) => m.id);
       // Server copy arrived → drop the optimistic twin.
       setOptimisticMessages((current) =>
-        current.filter((m) => !m.serverId || !detailIdsRef.current.includes(m.serverId))
+        current.filter(
+          (m) => !m.serverId || !detailIdsRef.current.includes(m.serverId),
+        ),
       );
       setDetail((current) => {
         const currentIds = (current.messages || []).map((m) => m.id).join(",");
@@ -209,15 +218,18 @@ export default function Home({ configured, missing }) {
           if (!silent || !chatsRef.current) setChatsError("session");
           return false;
         }
-        if (!response.ok) throw new Error(data.message || "Could not load your mail.");
+        if (!response.ok)
+          throw new Error(data.message || "Could not load your mail.");
 
         const previous = chatsRef.current;
         const previousIds = new Set(
-          (previous || []).flatMap((chat) => chat.messageIds)
+          (previous || []).flatMap((chat) => chat.messageIds),
         );
         const newIds = data.chats
           .flatMap((chat) => chat.messageIds)
-          .filter((id) => !previousIds.has(id) && !ownSentIdsRef.current.has(id));
+          .filter(
+            (id) => !previousIds.has(id) && !ownSentIdsRef.current.has(id),
+          );
 
         historyIdRef.current = data.historyId || historyIdRef.current;
         setNextCursor((cursor) => cursor || data.nextCursor || null);
@@ -226,9 +238,11 @@ export default function Home({ configured, missing }) {
           // Keep chats loaded from older pages (entirely older than this
           // fresh page) so a silent refresh doesn't throw them away.
           const olderOnly = current.filter(
-            (chat) => chat.lastActivity < data.oldestInternalDate
+            (chat) => chat.lastActivity < data.oldestInternalDate,
           );
-          return olderOnly.length ? mergeChats(data.chats, olderOnly) : data.chats;
+          return olderOnly.length
+            ? mergeChats(data.chats, olderOnly)
+            : data.chats;
         });
         setChatsError(null);
         // Gmail wins: drop local read entries it has caught up with.
@@ -241,17 +255,16 @@ export default function Home({ configured, missing }) {
 
         if (silent && previous && newIds.length > 0) {
           const openChat = data.chats.find(
-            (chat) => chat.id === selectedIdRef.current
+            (chat) => chat.id === selectedIdRef.current,
           );
           const openGained =
-            openChat &&
-            openChat.messageIds.some((id) => newIds.includes(id));
+            openChat && openChat.messageIds.some((id) => newIds.includes(id));
           if (!openGained) showToast("New mail arrived");
         }
 
         // Open chat gained messages → append them via a silent detail fetch.
         const openChat = data.chats.find(
-          (chat) => chat.id === selectedIdRef.current
+          (chat) => chat.id === selectedIdRef.current,
         );
         if (
           openChat &&
@@ -270,7 +283,7 @@ export default function Home({ configured, missing }) {
         if (!silent) setRefreshing(false);
       }
     },
-    [loadDetail, showToast]
+    [loadDetail, showToast],
   );
 
   const loadTrash = useCallback(async ({ silent = false } = {}) => {
@@ -281,14 +294,17 @@ export default function Home({ configured, missing }) {
     try {
       const response = await fetch("/api/chats?view=trash");
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || "Could not load trash.");
+      if (!response.ok)
+        throw new Error(data.message || "Could not load trash.");
       setTrashNextCursor((cursor) => cursor || data.nextCursor || null);
       setTrashChats((current) => {
         if (!current || !data.oldestInternalDate) return data.chats;
         const olderOnly = current.filter(
-          (chat) => chat.lastActivity < data.oldestInternalDate
+          (chat) => chat.lastActivity < data.oldestInternalDate,
         );
-        return olderOnly.length ? mergeChats(data.chats, olderOnly) : data.chats;
+        return olderOnly.length
+          ? mergeChats(data.chats, olderOnly)
+          : data.chats;
       });
       setTrashError(null);
       return data.chats;
@@ -315,7 +331,8 @@ export default function Home({ configured, missing }) {
       if (inTrash) params.set("view", "trash");
       const response = await fetch(`/api/chats?${params}`);
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || "Could not load older mail.");
+      if (!response.ok)
+        throw new Error(data.message || "Could not load older mail.");
       if (inTrash) {
         setTrashNextCursor(data.nextCursor || null);
         setTrashChats((current) => mergeChats(current || [], data.chats));
@@ -379,7 +396,7 @@ export default function Home({ configured, missing }) {
         schedule();
       }, pollDelayRef.current);
     },
-    [pollOnce]
+    [pollOnce],
   );
 
   const refreshNow = useCallback(
@@ -390,7 +407,7 @@ export default function Home({ configured, missing }) {
       if (!ok) pollDelayRef.current = Math.min(POLL_MS * 2, POLL_MAX_MS);
       schedulePoll();
     },
-    [loadChats, loadTrash, pollOnce, schedulePoll]
+    [loadChats, loadTrash, pollOnce, schedulePoll],
   );
 
   useEffect(() => {
@@ -431,7 +448,10 @@ export default function Home({ configured, missing }) {
       }
       return { ok: true };
     } catch {
-      return { ok: false, message: "Network error — change not synced to Gmail." };
+      return {
+        ok: false,
+        message: "Network error — change not synced to Gmail.",
+      };
     } finally {
       pendingMutationsRef.current -= 1;
     }
@@ -442,10 +462,10 @@ export default function Home({ configured, missing }) {
       showToast(
         result.code === "insufficient_scope"
           ? "Sign out and sign in again to approve MailChat's new Gmail permission."
-          : result.message || fallback
+          : result.message || fallback,
       );
     },
-    [showToast]
+    [showToast],
   );
 
   const updateChat = useCallback((chatId, patch) => {
@@ -453,8 +473,8 @@ export default function Home({ configured, missing }) {
       (current || []).map((chat) =>
         chat.id === chatId
           ? { ...chat, ...(typeof patch === "function" ? patch(chat) : patch) }
-          : chat
-      )
+          : chat,
+      ),
     );
   }, []);
 
@@ -462,7 +482,9 @@ export default function Home({ configured, missing }) {
   // on failure the local layer rolls back so the badge honestly returns.
   const syncRead = useCallback(
     async (ids) => {
-      const fresh = (ids || []).filter((id) => !readSyncInFlightRef.current.has(id));
+      const fresh = (ids || []).filter(
+        (id) => !readSyncInFlightRef.current.has(id),
+      );
       if (!fresh.length) return;
       fresh.forEach((id) => readSyncInFlightRef.current.add(id));
       const result = await modify("read", fresh);
@@ -471,19 +493,24 @@ export default function Home({ configured, missing }) {
         setChats((current) =>
           (current || []).map((chat) => {
             const unreadMessageIds = (chat.unreadMessageIds || []).filter(
-              (id) => !fresh.includes(id)
+              (id) => !fresh.includes(id),
             );
-            return unreadMessageIds.length === (chat.unreadMessageIds || []).length
+            return unreadMessageIds.length ===
+              (chat.unreadMessageIds || []).length
               ? chat
-              : { ...chat, unreadMessageIds, unreadCount: unreadMessageIds.length };
-          })
+              : {
+                  ...chat,
+                  unreadMessageIds,
+                  unreadCount: unreadMessageIds.length,
+                };
+          }),
         );
       } else {
         setReadState((state) => clearReadStateIds(state, fresh));
         syncErrorToast(result, "Couldn't mark as read in Gmail.");
       }
     },
-    [modify, syncErrorToast]
+    [modify, syncErrorToast],
   );
 
   const handleMarkRead = useCallback(
@@ -491,7 +518,7 @@ export default function Home({ configured, missing }) {
       setReadState((state) => markChatRead(state, chat));
       syncRead(chat.unreadMessageIds);
     },
-    [syncRead]
+    [syncRead],
   );
 
   const handleMarkUnread = useCallback(
@@ -502,7 +529,9 @@ export default function Home({ configured, missing }) {
       const result = await modify("unread", [id]);
       if (result.ok) {
         updateChat(chat.id, (current) => {
-          const unreadMessageIds = [...new Set([...(current.unreadMessageIds || []), id])];
+          const unreadMessageIds = [
+            ...new Set([...(current.unreadMessageIds || []), id]),
+          ];
           return { unreadMessageIds, unreadCount: unreadMessageIds.length };
         });
       } else {
@@ -510,7 +539,7 @@ export default function Home({ configured, missing }) {
         syncErrorToast(result, "Couldn't mark as unread in Gmail.");
       }
     },
-    [modify, syncErrorToast, updateChat]
+    [modify, syncErrorToast, updateChat],
   );
 
   const handleArchive = useCallback(
@@ -519,7 +548,7 @@ export default function Home({ configured, missing }) {
       updateChat(chat.id, { archived: true, inboxMessageIds: [] });
       const result = await modify(
         "archive",
-        chat.inboxMessageIds?.length ? chat.inboxMessageIds : chat.messageIds
+        chat.inboxMessageIds?.length ? chat.inboxMessageIds : chat.messageIds,
       );
       if (result.ok) {
         showToast("Chat archived", {
@@ -531,7 +560,7 @@ export default function Home({ configured, missing }) {
         syncErrorToast(result, "Couldn't archive in Gmail.");
       }
     },
-    [modify, showToast, syncErrorToast, updateChat]
+    [modify, showToast, syncErrorToast, updateChat],
   );
 
   const handleUnarchive = useCallback(
@@ -541,7 +570,9 @@ export default function Home({ configured, missing }) {
       // Unarchive re-adds INBOX to incoming mail only, never sent copies.
       const result = await modify(
         "unarchive",
-        chat.incomingMessageIds?.length ? chat.incomingMessageIds : chat.messageIds
+        chat.incomingMessageIds?.length
+          ? chat.incomingMessageIds
+          : chat.messageIds,
       );
       if (result.ok) {
         showToast("Chat moved back to your inbox", {
@@ -553,7 +584,7 @@ export default function Home({ configured, missing }) {
         syncErrorToast(result, "Couldn't unarchive in Gmail.");
       }
     },
-    [handleArchive, modify, showToast, syncErrorToast, updateChat]
+    [handleArchive, modify, showToast, syncErrorToast, updateChat],
   );
   const handleUnarchiveRef = useRef(null);
   handleUnarchiveRef.current = handleUnarchive;
@@ -569,7 +600,7 @@ export default function Home({ configured, missing }) {
         syncErrorToast(result, "Couldn't star in Gmail.");
       }
     },
-    [modify, syncErrorToast, updateChat]
+    [modify, syncErrorToast, updateChat],
   );
 
   const handleUnstar = useCallback(
@@ -578,21 +609,25 @@ export default function Home({ configured, missing }) {
       updateChat(chat.id, { starred: false, starredMessageIds: [] });
       const result = await modify(
         "unstar",
-        chat.starredMessageIds?.length ? chat.starredMessageIds : [chat.lastMessage.id]
+        chat.starredMessageIds?.length
+          ? chat.starredMessageIds
+          : [chat.lastMessage.id],
       );
       if (!result.ok) {
         setChats(snapshot);
         syncErrorToast(result, "Couldn't unstar in Gmail.");
       }
     },
-    [modify, syncErrorToast, updateChat]
+    [modify, syncErrorToast, updateChat],
   );
 
   const handleDeleteConfirmed = useCallback(
     async (chat) => {
       setDeleteTarget(null);
       const snapshot = chatsRef.current;
-      setChats((current) => (current || []).filter((entry) => entry.id !== chat.id));
+      setChats((current) =>
+        (current || []).filter((entry) => entry.id !== chat.id),
+      );
       if (selectedIdRef.current === chat.id) {
         setSelectedId(null);
         selectedIdRef.current = null;
@@ -616,14 +651,14 @@ export default function Home({ configured, missing }) {
                 syncErrorToast(undo, "Couldn't undo the delete.");
               }
             },
-          }
+          },
         );
       } else {
         setChats(snapshot);
         syncErrorToast(result, "Couldn't delete in Gmail.");
       }
     },
-    [loadChats, loadTrash, modify, showToast, syncErrorToast]
+    [loadChats, loadTrash, modify, showToast, syncErrorToast],
   );
 
   // Restore a trashed chat: untrash all its mail, leave Trash, return to
@@ -632,7 +667,7 @@ export default function Home({ configured, missing }) {
     async (chat) => {
       const snapshot = trashChatsRef.current;
       setTrashChats((current) =>
-        (current || []).filter((entry) => entry.id !== chat.id)
+        (current || []).filter((entry) => entry.id !== chat.id),
       );
       if (selectedIdRef.current === chat.id) {
         setSelectedId(null);
@@ -653,7 +688,7 @@ export default function Home({ configured, missing }) {
         syncErrorToast(result, "Couldn't restore from Trash.");
       }
     },
-    [loadChats, loadTrash, modify, showToast, syncErrorToast]
+    [loadChats, loadTrash, modify, showToast, syncErrorToast],
   );
 
   // --- Sending ---------------------------------------------------------------
@@ -690,8 +725,8 @@ export default function Home({ configured, missing }) {
         ownSentIdsRef.current.add(result.id);
         setOptimisticMessages((current) =>
           current.map((m) =>
-            m.id === tempId ? { ...m, status: "sent", serverId: result.id } : m
-          )
+            m.id === tempId ? { ...m, status: "sent", serverId: result.id } : m,
+          ),
         );
         // Reconcile with Gmail's copy (also refreshes the chat preview).
         loadChats({ silent: true });
@@ -707,13 +742,13 @@ export default function Home({ configured, missing }) {
                       ? "Not sent — sign out and sign in again to approve sending."
                       : result.message || "Couldn't send.",
                 }
-              : m
-          )
+              : m,
+          ),
         );
       }
       return result;
     },
-    [loadChats, postSend]
+    [loadChats, postSend],
   );
 
   const handleSendInChat = useCallback(
@@ -758,21 +793,25 @@ export default function Home({ configured, missing }) {
       }));
       deliverOptimistic(tempId, payload);
     },
-    [accountEmail, deliverOptimistic, updateChat]
+    [accountEmail, deliverOptimistic, updateChat],
   );
 
   const handleRetrySend = useCallback(
     (message) => {
       setOptimisticMessages((current) =>
-        current.map((m) => (m.id === message.id ? { ...m, status: "sending", error: null } : m))
+        current.map((m) =>
+          m.id === message.id ? { ...m, status: "sending", error: null } : m,
+        ),
       );
       deliverOptimistic(message.id, message.payload);
     },
-    [deliverOptimistic]
+    [deliverOptimistic],
   );
 
   const handleDeleteDraft = useCallback((message) => {
-    setOptimisticMessages((current) => current.filter((m) => m.id !== message.id));
+    setOptimisticMessages((current) =>
+      current.filter((m) => m.id !== message.id),
+    );
   }, []);
 
   const handleComposeSend = useCallback(
@@ -788,16 +827,18 @@ export default function Home({ configured, missing }) {
       const list = Array.isArray(fresh) ? fresh : chatsRef.current || [];
       const key = participantKey(
         [...payload.to, ...payload.cc].map((person) => person.email),
-        accountEmail
+        accountEmail,
       );
-      const chat = list.find((entry) => chatParticipantKey(entry, accountEmail) === key);
+      const chat = list.find(
+        (entry) => chatParticipantKey(entry, accountEmail) === key,
+      );
       if (chat) {
         setView("chats");
         handleSelectRef.current?.(chat);
       }
       return true;
     },
-    [accountEmail, loadChats, postSend, showToast, syncErrorToast]
+    [accountEmail, loadChats, postSend, showToast, syncErrorToast],
   );
 
   const handleForward = useCallback(
@@ -816,7 +857,9 @@ export default function Home({ configured, missing }) {
         message.text || message.snippet || "",
       ].join("\n");
       if (message.attachments?.length) {
-        showToast("Forwarding the text only — attachments aren't carried over yet.");
+        showToast(
+          "Forwarding the text only — attachments aren't carried over yet.",
+        );
       }
       setComposeInitial({
         title: "Forward mail",
@@ -826,13 +869,13 @@ export default function Home({ configured, missing }) {
         body,
       });
     },
-    [showToast]
+    [showToast],
   );
 
   // --- Derived state --------------------------------------------------------
   const effectiveChats = useMemo(
     () => (chats ? applyLocalReadState(chats, readState) : null),
-    [chats, readState]
+    [chats, readState],
   );
 
   const selectedChat = useMemo(
@@ -840,12 +883,12 @@ export default function Home({ configured, missing }) {
       (effectiveChats || []).find((chat) => chat.id === selectedId) ||
       (trashChats || []).find((chat) => chat.id === selectedId) ||
       null,
-    [effectiveChats, trashChats, selectedId]
+    [effectiveChats, trashChats, selectedId],
   );
   const selectedInTrash = Boolean(
     selectedChat &&
-      view === "trash" &&
-      (trashChats || []).some((chat) => chat.id === selectedChat.id)
+    view === "trash" &&
+    (trashChats || []).some((chat) => chat.id === selectedChat.id),
   );
 
   const handleSelect = useCallback(
@@ -862,7 +905,7 @@ export default function Home({ configured, missing }) {
       }
       loadDetail(chat);
     },
-    [loadDetail, syncRead]
+    [loadDetail, syncRead],
   );
   const handleSelectRef = useRef(null);
   handleSelectRef.current = handleSelect;
@@ -873,12 +916,12 @@ export default function Home({ configured, missing }) {
       if (!ids.length) return;
       setReadState((state) => markMessagesRead(state, ids));
       const openChat = (chatsRef.current || []).find(
-        (chat) => chat.id === selectedIdRef.current
+        (chat) => chat.id === selectedIdRef.current,
       );
       const serverUnread = new Set(openChat?.unreadMessageIds || []);
       syncRead(ids.filter((id) => serverUnread.has(id)));
     },
-    [syncRead]
+    [syncRead],
   );
 
   const categoryDots = useMemo(() => {
@@ -898,7 +941,7 @@ export default function Home({ configured, missing }) {
       (effectiveChats || [])
         .filter((chat) => !chat.archived)
         .reduce((sum, chat) => sum + chat.unreadCount, 0),
-    [effectiveChats]
+    [effectiveChats],
   );
 
   // Restrained new-mail indicator: unread count in the tab title.
@@ -913,23 +956,28 @@ export default function Home({ configured, missing }) {
     let list = effectiveChats || [];
     if (view === "trash") list = trashChats || [];
     else if (view === "archived") list = list.filter((chat) => chat.archived);
-    else if (view === "starred") list = list.filter((chat) => chat.starred && !chat.archived);
+    else if (view === "starred")
+      list = list.filter((chat) => chat.starred && !chat.archived);
     else {
       list = list.filter((chat) => !chat.archived);
-      if (category !== "All") list = list.filter((chat) => chat.category === category);
+      if (category !== "All")
+        list = list.filter((chat) => chat.category === category);
     }
     const query = search.trim().toLowerCase();
     if (query) list = list.filter((chat) => chat.searchText.includes(query));
     // Pinned first (device-local), then latest activity (already sorted).
     return [...list].sort((a, b) => {
-      const pinDiff = Number(pinned.includes(b.id)) - Number(pinned.includes(a.id));
+      const pinDiff =
+        Number(pinned.includes(b.id)) - Number(pinned.includes(a.id));
       return pinDiff !== 0 ? pinDiff : b.lastActivity - a.lastActivity;
     });
   }, [effectiveChats, trashChats, view, category, search, pinned]);
 
   const toggleInList = (setter) => (id) =>
     setter((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id],
     );
 
   let body;
@@ -949,7 +997,10 @@ export default function Home({ configured, missing }) {
         <div className="screen-card" role="alert">
           <h1>MailChat</h1>
           <p className="screen-body">{chatsError}</p>
-          <button className="primary-button" onClick={() => refreshNow({ manual: true })}>
+          <button
+            className="primary-button"
+            onClick={() => refreshNow({ manual: true })}
+          >
             Retry
           </button>
         </div>
@@ -957,7 +1008,9 @@ export default function Home({ configured, missing }) {
     );
   } else {
     body = (
-      <div className={`app-shell ${mobileChatOpen ? "app-shell-chat-open" : ""}`}>
+      <div
+        className={`app-shell ${mobileChatOpen ? "app-shell-chat-open" : ""}`}
+      >
         <ChatList
           view={view}
           onViewChange={(next) => {
@@ -998,10 +1051,20 @@ export default function Home({ configured, missing }) {
           onSignOut={() => signOut()}
           theme={theme}
           onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
-          onCompose={() => setComposeInitial({ title: "New chat", to: [], cc: [], subject: "", body: "" })}
+          onCompose={() =>
+            setComposeInitial({
+              title: "New chat",
+              to: [],
+              cc: [],
+              subject: "",
+              body: "",
+            })
+          }
           onRefresh={() => refreshNow({ manual: true })}
           refreshing={refreshing}
-          hasMore={view === "trash" ? Boolean(trashNextCursor) : Boolean(nextCursor)}
+          hasMore={
+            view === "trash" ? Boolean(trashNextCursor) : Boolean(nextCursor)
+          }
           loadingOlder={loadingOlder}
           onLoadOlder={loadOlder}
           hasArchived={(effectiveChats || []).some((chat) => chat.archived)}
@@ -1010,7 +1073,9 @@ export default function Home({ configured, missing }) {
         <Conversation
           chat={selectedChat}
           messages={detail.messages}
-          optimisticMessages={optimisticMessages.filter((m) => m.chatId === selectedId)}
+          optimisticMessages={optimisticMessages.filter(
+            (m) => m.chatId === selectedId,
+          )}
           loading={detail.loading}
           error={detail.error}
           onRetry={() => selectedChat && loadDetail(selectedChat)}
@@ -1035,7 +1100,13 @@ export default function Home({ configured, missing }) {
           <div className="toast" role="status">
             <span className="toast-icon" aria-hidden="true">
               <Icon
-                name={/couldn|fail|error|too (large|many)|aren't/i.test(toast.message) ? "alert" : "check"}
+                name={
+                  /couldn|fail|error|too (large|many)|aren't/i.test(
+                    toast.message,
+                  )
+                    ? "alert"
+                    : "check"
+                }
                 size={15}
                 strokeWidth={2.4}
               />
@@ -1062,23 +1133,32 @@ export default function Home({ configured, missing }) {
           />
         ) : null}
         {deleteTarget ? (
-          <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Delete chat">
+          <div
+            className="modal-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Delete chat"
+          >
             <div className="modal-card">
               <h3>Delete this chat?</h3>
               <p className="modal-body">
                 This moves{" "}
                 <strong>
-                  {deleteTarget.messageCount} mail{deleteTarget.messageCount === 1 ? "" : "s"}
+                  {deleteTarget.messageCount} mail
+                  {deleteTarget.messageCount === 1 ? "" : "s"}
                 </strong>{" "}
                 with {deleteTarget.title} to Gmail Trash, where they stay
                 recoverable for 30 days. Nothing is permanently deleted.
               </p>
               <p className="modal-body">
-                Just want it out of your inbox? Archive keeps the mail and
-                hides the chat.
+                Just want it out of your inbox? Archive keeps the mail and hides
+                the chat.
               </p>
               <footer className="modal-footer">
-                <button className="secondary-button" onClick={() => setDeleteTarget(null)}>
+                <button
+                  className="secondary-button"
+                  onClick={() => setDeleteTarget(null)}
+                >
                   Cancel
                 </button>
                 <button
@@ -1114,6 +1194,14 @@ export default function Home({ configured, missing }) {
           content="MailChat turns your Gmail inbox into WhatsApp-style chats: one person, one chat."
         />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <meta name="theme-color" content="#FA2B4E" />
+        <meta property="og:title" content="MailChat — your Gmail, as chats" />
+        <meta
+          property="og:description"
+          content="MailChat turns your Gmail inbox into WhatsApp-style chats: one person, one chat."
+        />
+        <meta property="og:type" content="website" />
       </Head>
       {body}
     </>

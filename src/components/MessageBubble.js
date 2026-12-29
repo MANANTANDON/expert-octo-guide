@@ -36,10 +36,9 @@ function OtpCard({ code }) {
 
 function HtmlCard({ html, summary }) {
   const [expanded, setExpanded] = useState(false);
-  const [showImages, setShowImages] = useState(false);
   const srcDoc = useMemo(
-    () => (expanded ? htmlMailDocument(html, { showImages }) : ""),
-    [expanded, html, showImages]
+    () => (expanded ? htmlMailDocument(html, { showImages: true }) : ""),
+    [expanded, html],
   );
   return (
     <div className="html-card">
@@ -48,11 +47,6 @@ function HtmlCard({ html, summary }) {
         <button className="text-button" onClick={() => setExpanded((v) => !v)}>
           {expanded ? "Hide original mail" : "View original mail"}
         </button>
-        {expanded ? (
-          <button className="text-button" onClick={() => setShowImages((v) => !v)}>
-            {showImages ? "Block images" : "Show images"}
-          </button>
-        ) : null}
       </div>
       {expanded ? (
         <iframe
@@ -66,7 +60,14 @@ function HtmlCard({ html, summary }) {
   );
 }
 
-export default function MessageBubble({ message, isGroup, showTopic, onForward, onRetrySend, onDeleteDraft }) {
+export default function MessageBubble({
+  message,
+  isGroup,
+  showTopic,
+  onForward,
+  onRetrySend,
+  onDeleteDraft,
+}) {
   const text = message.text?.trim() || "";
   const html = message.html?.trim() || "";
   const fallbackText = !text && html ? htmlToText(html).slice(0, 600) : "";
@@ -74,16 +75,20 @@ export default function MessageBubble({ message, isGroup, showTopic, onForward, 
   const isRichMail = Boolean(html) && (html.length > 1200 || !text);
   const otp = useMemo(
     () => extractOtp(`${message.subject} ${displayText} ${message.snippet}`),
-    [message.subject, displayText, message.snippet]
+    [message.subject, displayText, message.snippet],
   );
   const payment = useMemo(
     () => (!otp ? extractPayment(`${message.subject} ${displayText}`) : null),
-    [otp, message.subject, displayText]
+    [otp, message.subject, displayText],
   );
 
   return (
-    <div className={`bubble-row ${message.fromSelf ? "bubble-row-out" : "bubble-row-in"}`}>
-      <div className={`bubble ${message.fromSelf ? "bubble-out" : "bubble-in"}`}>
+    <div
+      className={`bubble-row ${message.fromSelf ? "bubble-row-out" : "bubble-row-in"}`}
+    >
+      <div
+        className={`bubble ${message.fromSelf ? "bubble-out" : "bubble-in"}`}
+      >
         {isGroup && !message.fromSelf ? (
           <div
             className="bubble-sender"
@@ -103,7 +108,9 @@ export default function MessageBubble({ message, isGroup, showTopic, onForward, 
               {payment.currency}
               {payment.amount}
             </span>
-            <span className="payment-label">{message.subject || "Payment"}</span>
+            <span className="payment-label">
+              {message.subject || "Payment"}
+            </span>
           </div>
         ) : null}
 
@@ -112,7 +119,9 @@ export default function MessageBubble({ message, isGroup, showTopic, onForward, 
         ) : displayText ? (
           <p className="bubble-text">{displayText}</p>
         ) : (
-          <p className="bubble-text bubble-text-muted">{message.snippet || "(empty mail)"}</p>
+          <p className="bubble-text bubble-text-muted">
+            {message.snippet || "(empty mail)"}
+          </p>
         )}
 
         {message.attachments?.length ? (
@@ -127,15 +136,22 @@ export default function MessageBubble({ message, isGroup, showTopic, onForward, 
                 >
                   <Icon name="attach" size={14} />
                   <span className="attachment-name">{attachment.filename}</span>
-                  <span className="attachment-size">{formatBytes(attachment.size)}</span>
+                  <span className="attachment-size">
+                    {formatBytes(attachment.size)}
+                  </span>
                 </a>
               ) : (
-                <span key={`${attachment.filename}-${index}`} className="attachment-chip">
+                <span
+                  key={`${attachment.filename}-${index}`}
+                  className="attachment-chip"
+                >
                   <Icon name="attach" size={14} />
                   <span className="attachment-name">{attachment.filename}</span>
-                  <span className="attachment-size">{formatBytes(attachment.size)}</span>
+                  <span className="attachment-size">
+                    {formatBytes(attachment.size)}
+                  </span>
                 </span>
-              )
+              ),
             )}
           </div>
         ) : null}
@@ -154,11 +170,19 @@ export default function MessageBubble({ message, isGroup, showTopic, onForward, 
           <span>{formatBubbleTime(message.internalDate)}</span>
           {message.fromSelf ? (
             message.status === "sending" ? (
-              <span className="tick tick-pending" title="Sending…" aria-label="sending">
+              <span
+                className="tick tick-pending"
+                title="Sending…"
+                aria-label="sending"
+              >
                 ◷
               </span>
             ) : message.status === "failed" ? (
-              <span className="tick tick-failed" title="Not sent" aria-label="not sent">
+              <span
+                className="tick tick-failed"
+                title="Not sent"
+                aria-label="not sent"
+              >
                 ⚠
               </span>
             ) : (
@@ -171,10 +195,18 @@ export default function MessageBubble({ message, isGroup, showTopic, onForward, 
         {message.status === "failed" ? (
           <div className="bubble-failed">
             <span>{message.error || "Couldn't send."}</span>
-            <button type="button" className="text-button" onClick={() => onRetrySend?.(message)}>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => onRetrySend?.(message)}
+            >
               Retry
             </button>
-            <button type="button" className="text-button" onClick={() => onDeleteDraft?.(message)}>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => onDeleteDraft?.(message)}
+            >
               Delete
             </button>
           </div>

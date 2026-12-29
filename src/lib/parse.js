@@ -29,9 +29,7 @@ export function extractOtp(text = "") {
 export function extractPayment(text = "") {
   if (!text) return null;
   const clean = String(text).replace(/\s+/g, " ");
-  const match = clean.match(
-    /(₹|Rs\.?|INR|\$)\s?([\d,]+(?:\.\d{1,2})?)/i
-  );
+  const match = clean.match(/(₹|Rs\.?|INR|\$)\s?([\d,]+(?:\.\d{1,2})?)/i);
   if (!match) return null;
   const symbol = /^(rs|inr)/i.test(match[1]) ? "₹" : match[1];
   return { currency: symbol, amount: match[2], raw: match[0].trim() };
@@ -46,7 +44,9 @@ export function decodeEntities(text = "") {
     .replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'")
     .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)));
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) =>
+      String.fromCodePoint(parseInt(code, 16)),
+    );
 }
 
 /** Very small HTML → text fallback for bubbles when no text/plain part. */
@@ -57,7 +57,7 @@ export function htmlToText(html = "") {
       .replace(/<script[\s\S]*?<\/script>/gi, " ")
       .replace(/<br\s*\/?>/gi, "\n")
       .replace(/<\/(p|div|tr|li|h[1-6])>/gi, "\n")
-      .replace(/<[^>]+>/g, " ")
+      .replace(/<[^>]+>/g, " "),
   )
     .replace(/[ \t]+/g, " ")
     .replace(/ ?\n ?/g, "\n")
@@ -74,14 +74,23 @@ export function htmlToText(html = "") {
 export function sanitiseHtmlMail(html = "", { showImages = false } = {}) {
   let out = String(html);
   // Paired elements: remove tag + content. Void elements: remove the tag.
-  out = out.replace(/<(script|iframe|object|form|title|noscript|template)\b[\s\S]*?<\/\1\s*>/gi, "");
-  out = out.replace(/<\/?(script|iframe|object|embed|form|link|meta|base|title)\b[^>]*>/gi, "");
+  out = out.replace(
+    /<(script|iframe|object|form|title|noscript|template)\b[\s\S]*?<\/\1\s*>/gi,
+    "",
+  );
+  out = out.replace(
+    /<\/?(script|iframe|object|embed|form|link|meta|base|title)\b[^>]*>/gi,
+    "",
+  );
   out = out.replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
-  out = out.replace(/(href|src|action)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1="#"');
+  out = out.replace(
+    /(href|src|action)\s*=\s*(["'])\s*javascript:[^"']*\2/gi,
+    '$1="#"',
+  );
   if (!showImages) {
     out = out.replace(
       /<img\b([^>]*?)\ssrc\s*=\s*(["'])(.*?)\2([^>]*)>/gi,
-      '<img$1 data-blocked-src="$3"$4 alt="[image blocked]">'
+      '<img$1 data-blocked-src="$3"$4 alt="[image blocked]">',
     );
     out = out.replace(/url\(\s*(["']?)(https?:[^)"']+)\1\s*\)/gi, "none");
   }
@@ -92,8 +101,12 @@ export function sanitiseHtmlMail(html = "", { showImages = false } = {}) {
 export function htmlMailDocument(html = "", options = {}) {
   const body = sanitiseHtmlMail(html, options);
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
-    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.5;color:#111;background:#fff;margin:12px;word-break:break-word}
-    img{max-width:100%;height:auto} table{max-width:100%} a{color:#027eb5}
+    *{box-sizing:border-box}
+    html,body{overflow-x:hidden}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.5;color:#111;background:#fff;margin:0;padding:12px;word-break:break-word;overflow-wrap:anywhere}
+    img{max-width:100%!important;height:auto!important}
+    table,td,th,div,p,span,center{max-width:100%!important}
+    table{width:auto!important} a{color:#027eb5}
   </style></head><body>${body}</body></html>`;
 }
 
@@ -106,6 +119,9 @@ export function extractLinks(text = "") {
 export function formatBytes(bytes = 0) {
   if (!bytes) return "0 B";
   const units = ["B", "KB", "MB", "GB"];
-  const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  const i = Math.min(
+    units.length - 1,
+    Math.floor(Math.log(bytes) / Math.log(1024)),
+  );
   return `${(bytes / 1024 ** i).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
 }

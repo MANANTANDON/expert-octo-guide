@@ -356,10 +356,16 @@ export default function Conversation({
               <Avatar
                 initials={chat.avatar.initials}
                 colour={chat.avatar.colour}
-                size={46}
+                size={62}
               />
             </span>
-            <span className="conversation-name-pill">{chat.title}</span>
+            <span className="conversation-name-pill">
+              {chat.title}
+              <span className="conversation-name-chevron" aria-hidden="true">
+                ›
+              </span>
+            </span>
+            {/* <span className="conversation-subtitle">{subtitle}</span> */}
           </button>
           <div className="conversation-header-side" />
         </header>
