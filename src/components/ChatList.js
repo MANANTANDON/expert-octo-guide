@@ -193,13 +193,7 @@ export default function ChatList({
         {settingsOpen ? (
           <div className="settings-page">
             <header className="settings-header">
-              <button
-                className="icon-button icon-button-circle"
-                onClick={() => setSettingsOpen(false)}
-                aria-label="Back"
-              >
-                <Icon name="back" size={19} strokeWidth={2.7} />
-              </button>
+              <span className="settings-header-spacer" />
               <h1 className="chat-list-title">Settings</h1>
               <span className="settings-header-spacer" />
             </header>
@@ -616,7 +610,9 @@ export default function ChatList({
             <span>Settings</span>
           </button>
           <button
-            className={view === "chats" ? "mobile-nav-active" : ""}
+            className={
+              !settingsOpen && view === "chats" ? "mobile-nav-active" : ""
+            }
             onClick={() => {
               setSettingsOpen(false);
               onViewChange("chats");
@@ -628,7 +624,9 @@ export default function ChatList({
             {anyUnread ? <span className="mobile-nav-dot" /> : null}
           </button>
           <button
-            className={view === "starred" ? "mobile-nav-active" : ""}
+            className={
+              !settingsOpen && view === "starred" ? "mobile-nav-active" : ""
+            }
             onClick={() => {
               setSettingsOpen(false);
               onViewChange("starred");
@@ -639,7 +637,9 @@ export default function ChatList({
             <span>Starred</span>
           </button>
           <button
-            className={view === "archived" ? "mobile-nav-active" : ""}
+            className={
+              !settingsOpen && view === "archived" ? "mobile-nav-active" : ""
+            }
             onClick={() => {
               setSettingsOpen(false);
               onViewChange("archived");
@@ -650,7 +650,9 @@ export default function ChatList({
             <span>Archived</span>
           </button>
           <button
-            className={view === "trash" ? "mobile-nav-active" : ""}
+            className={
+              !settingsOpen && view === "trash" ? "mobile-nav-active" : ""
+            }
             onClick={() => {
               setSettingsOpen(false);
               onViewChange("trash");

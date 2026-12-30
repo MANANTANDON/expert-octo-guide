@@ -22,7 +22,7 @@ import { mergeChats } from "@/lib/mergeChats";
 
 const PREFS_KEY = "mailchat-prefs-v1";
 const READ_KEY_PREFIX = "mailchat-read-v1:";
-const POLL_MS = 30_000;
+const POLL_MS = 10_000;
 const POLL_MAX_MS = 5 * 60_000;
 
 function loadPrefs() {
@@ -149,6 +149,33 @@ export default function Home({ configured, missing }) {
       // Storage unavailable/full — read state simply won't persist.
     }
   }, [readState, accountEmail]);
+
+  // Instant paint: restore last loaded chats from this device while the
+  // fresh fetch runs behind them (Gmail does the same trick).
+  useEffect(() => {
+    if (!accountEmail || chatsRef.current) return;
+    try {
+      const cached = JSON.parse(
+        window.localStorage.getItem("mailchat-cache-v1:" + accountEmail) ||
+          "null",
+      );
+      if (cached?.chats?.length) setChats(cached.chats);
+    } catch {
+      /* no cache — normal loading screen */
+    }
+  }, [accountEmail]);
+
+  useEffect(() => {
+    if (!accountEmail || !chats?.length) return;
+    try {
+      window.localStorage.setItem(
+        "mailchat-cache-v1:" + accountEmail,
+        JSON.stringify({ chats: chats.slice(0, 400), savedAt: Date.now() }),
+      );
+    } catch {
+      /* storage full — cache is best-effort */
+    }
+  }, [chats, accountEmail]);
 
   const showToast = useCallback((message, action = null) => {
     setToast({ message, ...action });

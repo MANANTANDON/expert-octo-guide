@@ -48,11 +48,16 @@ function InfoPanel({ chat, messages, onClose }) {
     <aside className="info-panel" aria-label="Chat info">
       <header className="info-header">
         <button
-          className="icon-button"
+          className="icon-button info-close"
           onClick={onClose}
           aria-label="Close info"
         >
-          <Icon name="x" size={17} />
+          <span className="info-close-x">
+            <Icon name="x" size={17} />
+          </span>
+          <span className="info-close-chevron">
+            <Icon name="back" size={20} strokeWidth={2.7} />
+          </span>
         </button>
         <h3>{chat.isGroup ? "Group info" : "Chat info"}</h3>
       </header>
@@ -267,7 +272,9 @@ export default function Conversation({
 
   const subtitle = chat.isGroup
     ? chat.participants.map((p) => p.name || p.email).join(", ")
-    : chat.participants[0]?.email || (chat.isSelfChat ? "Mail yourself" : "");
+    : chat.isSelfChat
+      ? "Mail yourself"
+      : "";
 
   const messageList = messages || [];
   const latestMessage = messageList[messageList.length - 1] || null;
@@ -365,7 +372,9 @@ export default function Conversation({
                 ›
               </span>
             </span>
-            <span className="conversation-subtitle">{subtitle}</span>
+            {subtitle ? (
+              <span className="conversation-subtitle">{subtitle}</span>
+            ) : null}
           </button>
           <div className="conversation-header-side" />
         </header>
