@@ -345,7 +345,7 @@ export default function Conversation({
               onClick={onBack}
               aria-label="Back to chats"
             >
-              <Icon name="back" size={19} />
+              <Icon name="back" size={20} strokeWidth={2.7} />
             </button>
           </div>
           <button
@@ -365,7 +365,7 @@ export default function Conversation({
                 ›
               </span>
             </span>
-            {/* <span className="conversation-subtitle">{subtitle}</span> */}
+            <span className="conversation-subtitle">{subtitle}</span>
           </button>
           <div className="conversation-header-side" />
         </header>
