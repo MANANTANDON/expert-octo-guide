@@ -270,7 +270,12 @@ export default function ChatList({
                 title="Refresh mail"
                 onClick={onRefresh}
               >
-                <Icon name="refresh" size={17} strokeWidth={1.8} />
+                <span className="refresh-icon">
+                  <Icon name="refresh" size={17} strokeWidth={1.8} />
+                </span>
+                <span className="header-dots" aria-hidden="true">
+                  •••
+                </span>
               </button>
               <h1 className="chat-list-title">
                 {view === "archived"
