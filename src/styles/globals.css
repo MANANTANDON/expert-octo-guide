@@ -2639,9 +2639,6 @@ a {
 }
 
 /* WhatsApp iOS chats list, mobile (2026-12-30) */
-.header-dots {
-  display: none;
-}
 @media (max-width: 820px) {
   .chat-list-header {
     flex-wrap: wrap;
@@ -2651,23 +2648,15 @@ a {
   .refresh-button {
     width: 44px;
     height: 44px;
-    background: var(--panel-3);
-    order: 1;
-  }
-  .refresh-icon {
-    display: none;
-  }
-  .header-dots {
-    display: block;
-    font-size: 15px;
-    letter-spacing: 1px;
+    background: var(--panel-2);
     color: var(--text);
+    order: 1;
   }
   .compose-button {
     width: 44px;
     height: 44px;
-    background: #fff;
-    color: #000;
+    background: #fa2b4e;
+    color: #fff;
     order: 2;
     margin-left: auto;
   }
@@ -2681,13 +2670,16 @@ a {
   }
   .search-wrap {
     margin: 6px 16px 10px;
+    height: 46px;
+    border-radius: 999px;
+    background: var(--search-bg);
+    padding: 0 16px;
   }
   .search-input {
-    height: 44px;
-    border-radius: 999px;
+    height: 100%;
     font-size: 16px;
-    padding-left: 42px;
-    background: var(--panel-2);
+    background: transparent;
+    padding: 0;
   }
   .chips-carousel {
     padding: 2px 16px 12px;
