@@ -23,6 +23,7 @@ import { mergeChats } from "@/lib/mergeChats";
 const PREFS_KEY = "mailchat-prefs-v1";
 const READ_KEY_PREFIX = "mailchat-read-v1:";
 const POLL_MS = 10_000;
+const PUSH_POLL_MS = 3_000;
 const POLL_MAX_MS = 5 * 60_000;
 
 function loadPrefs() {
@@ -79,6 +80,7 @@ export default function Home({ configured, missing }) {
   const inFlightRef = useRef(false);
   const pollTimerRef = useRef(null);
   const pollDelayRef = useRef(POLL_MS);
+  const pushConfiguredRef = useRef(false);
   const toastTimerRef = useRef(null);
   const truncatedToastShownRef = useRef(false);
   // Label mutations in flight: silent polls defer while > 0 so a stale
@@ -375,6 +377,12 @@ export default function Home({ configured, missing }) {
     }
   }, [nextCursor, trashNextCursor, showToast]);
 
+  // Register/renew the Gmail Pub/Sub watch once per session (instant mail).
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    fetch("/api/watch", { method: "POST" }).catch(() => {});
+  }, [status]);
+
   // Fetch Trash when the view opens (and keep it fresh on later visits).
   useEffect(() => {
     if (view === "trash" && status === "authenticated") {
@@ -391,6 +399,21 @@ export default function Home({ configured, missing }) {
   const pollOnce = useCallback(async () => {
     if (document.visibilityState !== "visible") return true;
     try {
+      // Instant path: a Pub/Sub push event may already be waiting.
+      const pushRes = await fetch("/api/push-check").catch(() => null);
+      if (pushRes?.ok) {
+        const push = await pushRes.json().catch(() => ({}));
+        pushConfiguredRef.current = Boolean(push.configured);
+        if (push.configured) {
+          if (!push.historyId || push.historyId === historyIdRef.current)
+            return true;
+          const ok = await loadChats({ silent: true });
+          if (viewRef.current === "trash" || trashChatsRef.current !== null) {
+            loadTrash({ silent: true });
+          }
+          return ok;
+        }
+      }
       const response = await fetch("/api/check");
       if (response.status === 401) {
         if (!chatsRef.current) setChatsError("session");
@@ -418,7 +441,9 @@ export default function Home({ configured, missing }) {
       pollTimerRef.current = window.setTimeout(async () => {
         const ok = await pollOnce();
         pollDelayRef.current = ok
-          ? POLL_MS
+          ? pushConfiguredRef.current
+            ? PUSH_POLL_MS
+            : POLL_MS
           : Math.min(pollDelayRef.current * 2, POLL_MAX_MS);
         schedule();
       }, pollDelayRef.current);
