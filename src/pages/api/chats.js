@@ -19,6 +19,10 @@ export default async function handler(req, res) {
     typeof req.query.cursor === "string" && req.query.cursor.length <= 512
       ? req.query.cursor
       : null;
+  const limit = Math.min(
+    300,
+    Math.max(10, parseInt(req.query.limit, 10) || 300),
+  );
   if (view !== "chats" && view !== "trash") {
     return res.status(400).json({ error: "invalid_view" });
   }
@@ -47,9 +51,11 @@ export default async function handler(req, res) {
       view === "trash"
         ? await fetchTrashMessageMetadata(access.accessToken, {
             pageToken: cursor,
+            maxMessages: limit,
           })
         : await fetchRecentMessageMetadata(access.accessToken, {
             pageToken: cursor,
+            maxMessages: limit,
           });
     const chats = groupMessagesIntoChats(messages, profile.email);
     return res.status(200).json({

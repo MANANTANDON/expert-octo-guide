@@ -23,7 +23,7 @@ import { mergeChats } from "@/lib/mergeChats";
 const PREFS_KEY = "mailchat-prefs-v1";
 const READ_KEY_PREFIX = "mailchat-read-v1:";
 const POLL_MS = 10_000;
-const PUSH_POLL_MS = 3_000;
+const PUSH_POLL_MS = 1_500;
 const POLL_MAX_MS = 5 * 60_000;
 
 function loadPrefs() {
@@ -79,7 +79,7 @@ export default function Home({ configured, missing }) {
   const detailIdsRef = useRef([]);
   const inFlightRef = useRef(false);
   const pollTimerRef = useRef(null);
-  const pollDelayRef = useRef(POLL_MS);
+  const pollDelayRef = useRef(PUSH_POLL_MS);
   const pushConfiguredRef = useRef(false);
   const toastTimerRef = useRef(null);
   const truncatedToastShownRef = useRef(false);
@@ -241,7 +241,9 @@ export default function Home({ configured, missing }) {
         setChatsError(null);
       }
       try {
-        const response = await fetch("/api/chats");
+        const response = await fetch(
+          silent ? "/api/chats?limit=80" : "/api/chats",
+        );
         const data = await response.json().catch(() => ({}));
         if (response.status === 401) {
           if (!silent || !chatsRef.current) setChatsError("session");
@@ -263,6 +265,7 @@ export default function Home({ configured, missing }) {
         historyIdRef.current = data.historyId || historyIdRef.current;
         setNextCursor((cursor) => cursor || data.nextCursor || null);
         setChats((current) => {
+          if (silent && current) return mergeChats(current, data.chats);
           if (!current || !data.oldestInternalDate) return data.chats;
           // Keep chats loaded from older pages (entirely older than this
           // fresh page) so a silent refresh doesn't throw them away.
@@ -453,7 +456,7 @@ export default function Home({ configured, missing }) {
 
   const refreshNow = useCallback(
     async ({ manual = false } = {}) => {
-      pollDelayRef.current = POLL_MS;
+      pollDelayRef.current = pushConfiguredRef.current ? PUSH_POLL_MS : POLL_MS;
       const ok = manual ? await loadChats() : await pollOnce();
       if (manual && viewRef.current === "trash") loadTrash();
       if (!ok) pollDelayRef.current = Math.min(POLL_MS * 2, POLL_MAX_MS);

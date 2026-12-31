@@ -11,7 +11,11 @@
 import GoogleProvider from "next-auth/providers/google";
 import { getToken } from "next-auth/jwt";
 
-export const REQUIRED_ENV = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "NEXTAUTH_SECRET"];
+export const REQUIRED_ENV = [
+  "GOOGLE_CLIENT_ID",
+  "GOOGLE_CLIENT_SECRET",
+  "NEXTAUTH_SECRET",
+];
 
 export function missingEnv() {
   return REQUIRED_ENV.filter((name) => !process.env[name]);
@@ -37,7 +41,11 @@ export async function refreshAccessToken(refreshToken) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.access_token) {
-    throw new Error(data.error_description || data.error || "token_refresh_failed");
+    const err = new Error(
+      data.error_description || data.error || "token_refresh_failed",
+    );
+    err.code = data.error || "token_refresh_failed";
+    throw err;
   }
   return {
     accessToken: data.access_token,
@@ -67,7 +75,7 @@ export const authOptions = {
     async jwt({ token, account }) {
       if (account) {
         token.accessToken = account.access_token;
-        token.refreshToken = account.refresh_token;
+        token.refreshToken = account.refresh_token || token.refreshToken;
         token.expiresAt = account.expires_at;
         delete token.error;
         return token;
@@ -84,8 +92,11 @@ export const authOptions = {
         token.refreshToken = refreshed.refreshToken;
         token.expiresAt = refreshed.expiresAt;
         delete token.error;
-      } catch {
-        token.error = "RefreshAccessTokenError";
+      } catch (error) {
+        // Only a dead refresh token (invalid_grant) means sign in again.
+        // Transient failures keep the session and retry next request.
+        if (error?.code === "invalid_grant")
+          token.error = "RefreshAccessTokenError";
       }
       return token;
     },
@@ -118,11 +129,19 @@ export async function getGmailAccess(req) {
 
   const now = Math.floor(Date.now() / 1000);
   if (token.accessToken && token.expiresAt && now < token.expiresAt - 60) {
-    return { accessToken: token.accessToken, email: token.email, name: token.name };
+    return {
+      accessToken: token.accessToken,
+      email: token.email,
+      name: token.name,
+    };
   }
   if (token.refreshToken) {
     const refreshed = await refreshAccessToken(token.refreshToken);
-    return { accessToken: refreshed.accessToken, email: token.email, name: token.name };
+    return {
+      accessToken: refreshed.accessToken,
+      email: token.email,
+      name: token.name,
+    };
   }
   return null;
 }
